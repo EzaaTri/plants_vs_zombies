@@ -1,0 +1,1185 @@
+:root {
+  --font-stone: "Piedra", "Georgia", serif;
+  --font-ui: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --cream: #f8f0d4;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, #1d2d16 0%, #0b1208 80%, #050804 100%);
+  font-family: var(--font-ui);
+  color: var(--cream);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+/* Full edge-to-edge game viewport (flush left-to-right in both windowed and fullscreen) */
+.pvz-viewport {
+  width: 100vw;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: #070d05;
+}
+
+.pvz-stage {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: #2f5e1d;
+  touch-action: none;
+}
+
+:fullscreen .pvz-viewport,
+:-webkit-full-screen .pvz-viewport {
+  width: 100vw;
+  height: 100vh;
+  padding: 0;
+}
+
+:fullscreen .pvz-stage,
+:-webkit-full-screen .pvz-stage {
+  width: 100vw;
+  height: 100vh;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pvz-stage.cursor-plant #game-canvas,
+.pvz-stage.cursor-shovel #game-canvas {
+  cursor: none;
+}
+
+.pvz-stage.cursor-pointer #game-canvas {
+  cursor: pointer;
+}
+
+/* =========================================================
+   IN-GAME HAND-PAINTED WOODEN SEED BANK + SHOVEL (TOP-LEFT)
+   ========================================================= */
+.pvz-hud-top {
+  position: absolute;
+  top: 0.8%;
+  left: 0.8%;
+  z-index: 6;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4%;
+  max-width: 70%;
+  pointer-events: none;
+}
+
+.pvz-seed-bank {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px 11px 13px;
+  background: url("../assets/images/ui/seed_bank_wood.png") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55));
+}
+
+.pvz-sun-box {
+  flex: 0 0 auto;
+  width: clamp(46px, 5.1vw, 62px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 2px 1px;
+}
+
+.pvz-sun-icon {
+  width: clamp(26px, 3vw, 37px);
+  height: clamp(26px, 3vw, 37px);
+  object-fit: contain;
+  display: block;
+}
+
+.pvz-sun-value {
+  width: 100%;
+  margin-top: 2px;
+  padding: 1px 2px;
+  text-align: center;
+  background: #f5ebc4;
+  border: 2px solid #422209;
+  border-radius: 3px;
+  color: #1f1409;
+  font-family: var(--font-ui);
+  font-size: clamp(0.68rem, 1.02vw, 0.95rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.pvz-seed-slots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 2px;
+}
+
+.seed-card {
+  position: relative;
+  width: clamp(45px, 6vw, 74px);
+  aspect-ratio: 174 / 108;
+  padding: 0;
+  border: 2px solid #2b1506;
+  border-radius: 4px;
+  background: #cfc6a0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), filter 130ms ease-out;
+}
+
+.seed-card:active:not(:disabled) {
+  cursor: grabbing;
+}
+
+.seed-card-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.seed-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.seed-card.is-selected {
+  border-color: #fff05a;
+  box-shadow: 0 0 0 2.5px rgba(255, 240, 90, 0.9);
+  transform: translateY(-3px);
+}
+
+.seed-card.is-unaffordable,
+.seed-card.is-locked {
+  filter: grayscale(0.75) brightness(0.45);
+  cursor: not-allowed;
+}
+
+.seed-card.is-cooling {
+  cursor: not-allowed;
+}
+
+.seed-key {
+  position: absolute;
+  top: 1px;
+  left: 2px;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: rgba(24, 14, 6, 0.74);
+  color: #fff6cf;
+  font-size: clamp(0.5rem, 0.7vw, 0.66rem);
+  font-weight: 700;
+  line-height: 1.25;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.seed-cooldown {
+  position: absolute;
+  inset: 0;
+  background: rgba(12, 8, 4, 0.68);
+  transform-origin: top center;
+  transform: scaleY(0);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.pvz-shovel-bank {
+  pointer-events: auto;
+  flex: 0 0 auto;
+  width: clamp(46px, 5.2vw, 66px);
+  height: clamp(46px, 5.2vw, 66px);
+  margin-top: 2px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.52));
+  cursor: grab;
+  touch-action: none;
+  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), filter 130ms ease-out;
+}
+
+.pvz-shovel-bank:hover {
+  transform: translateY(-2px) rotate(-3deg);
+}
+
+.pvz-shovel-bank.is-active {
+  filter: drop-shadow(0 0 8px rgba(255, 240, 90, 0.95)) drop-shadow(0 6px 8px rgba(0, 0, 0, 0.52));
+  transform: translateY(-2px);
+}
+
+.pvz-shovel-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* =========================================================
+   IN-GAME TOP-RIGHT HAND-PAINTED CRACKED STONE CONTROLS
+   ========================================================= */
+.pvz-corner-controls {
+  position: absolute;
+  top: 1.2%;
+  right: 1%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pvz-stone-chip {
+  border: 0;
+  padding: clamp(5px, 0.65vw, 8px) clamp(11px, 1.3vw, 17px);
+  background: url("../assets/images/ui/slab_dark_1.png") center / 100% 100% no-repeat;
+  color: #a6ff4d;
+  font-family: var(--font-stone);
+  font-size: clamp(0.75rem, 1.1vw, 1rem);
+  letter-spacing: 0.04em;
+  text-shadow:
+    -1.5px -1.5px 0 #141c10,
+     1.5px -1.5px 0 #141c10,
+    -1.5px  1.5px 0 #141c10,
+     1.5px  1.5px 0 #141c10;
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.52));
+  cursor: pointer;
+  transition: transform 120ms ease-out, filter 120ms ease-out;
+}
+
+.pvz-stone-chip:nth-child(2) {
+  background-image: url("../assets/images/ui/slab_dark_2.png");
+}
+
+.pvz-stone-chip:nth-child(3) {
+  background-image: url("../assets/images/ui/slab_dark_3.png");
+}
+
+.pvz-stone-chip:nth-child(4) {
+  background-image: url("../assets/images/ui/slab_dark_1.png");
+  padding-inline: clamp(13px, 1.5vw, 20px);
+}
+
+.pvz-menu-fs-btn {
+  position: absolute;
+  top: 1.4%;
+  right: 1.2%;
+  z-index: 5;
+}
+
+.pvz-stone-chip:hover {
+  filter: brightness(1.16) drop-shadow(0 0 8px rgba(150, 255, 65, 0.55));
+  transform: translateY(-1px);
+}
+
+.pvz-stone-chip:active {
+  transform: translateY(1px);
+}
+
+.pvz-stone-chip.is-active {
+  color: #ffe854;
+}
+
+.pvz-stone-chip.is-muted {
+  color: #c6cec2;
+  filter: saturate(0.35) drop-shadow(0 4px 5px rgba(0, 0, 0, 0.5));
+}
+
+/* =========================================================
+   IN-GAME BOTTOM-RIGHT WAVE PROGRESS
+   ========================================================= */
+.pvz-bottom-hud {
+  position: absolute;
+  right: 1.5%;
+  bottom: 1.2%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.pvz-level-tag {
+  font-family: var(--font-stone);
+  font-size: clamp(0.85rem, 1.25vw, 1.15rem);
+  letter-spacing: 0.03em;
+  color: #f4d875;
+  text-shadow:
+    -1.5px -1.5px 0 #261606,
+     1.5px -1.5px 0 #261606,
+    -1.5px  1.5px 0 #261606,
+     1.5px  1.5px 0 #261606,
+     0 3px 4px rgba(0, 0, 0, 0.65);
+}
+
+.pvz-endless-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-ui);
+  font-size: clamp(0.72rem, 1.05vw, 0.96rem);
+  color: #fff4c2;
+  text-shadow: 0 2px 3px #140d04, 0 0 2px #000;
+  font-variant-numeric: tabular-nums;
+}
+
+.pvz-endless-tag strong {
+  color: #9cff4f;
+  font-weight: 700;
+}
+
+.pvz-progress-wrap {
+  position: relative;
+  width: clamp(120px, 16vw, 184px);
+  height: clamp(20px, 2.6vw, 28px);
+  padding: 4px 7px;
+  background: url("../assets/images/ui/progressbar.png") center / 100% 100% no-repeat;
+}
+
+.pvz-progress-bar {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.pvz-progress-fill {
+  position: absolute;
+  right: 0;
+  top: 1px;
+  bottom: 1px;
+  width: 0%;
+  background: linear-gradient(180deg, #b6ff4d 0%, #58b81d 55%, #367d10 100%);
+  border-radius: 3px;
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pvz-progress-flags {
+  position: absolute;
+  inset: 0;
+}
+
+.progress-flag {
+  position: absolute;
+  top: -12px;
+  width: 22px;
+  height: 22px;
+  transform: translateX(50%);
+  background: url("../assets/images/ui/Flag.png") center / contain no-repeat;
+}
+
+.pvz-progress-head {
+  position: absolute;
+  right: 0%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translate(50%, -50%);
+  background: radial-gradient(circle at 38% 36%, #b2cf8a 0%, #7d9b58 68%, #475c2f 100%);
+  border: 2px solid #1e2913;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.55);
+  transition: right 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* =========================================================
+   READY / SET / PLANT & WAVE SCRAWL BANNERS
+   ========================================================= */
+.pvz-ready-banner {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.pvz-ready-banner span {
+  font-family: var(--font-stone);
+  font-size: clamp(2.8rem, 6.4vw, 5.4rem);
+  letter-spacing: 0.04em;
+  color: #ff2c1c;
+  text-shadow:
+    -3px -3px 0 #1a0602,
+     3px -3px 0 #1a0602,
+    -3px  3px 0 #1a0602,
+     3px  3px 0 #1a0602,
+     0 8px 18px rgba(0, 0, 0, 0.72);
+  transform: rotate(-3deg);
+  animation: pvzPop 0.55s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+}
+
+.pvz-wave-scrawl {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-2deg);
+  z-index: 8;
+  pointer-events: none;
+  text-align: center;
+  width: 90%;
+}
+
+.pvz-wave-scrawl span {
+  font-family: var(--font-stone);
+  font-size: clamp(2rem, 4.4vw, 3.6rem);
+  letter-spacing: 0.04em;
+  color: #e61e14;
+  text-shadow:
+    -2.5px -2.5px 0 #170402,
+     2.5px -2.5px 0 #170402,
+    -2.5px  2.5px 0 #170402,
+     2.5px  2.5px 0 #170402,
+     0 7px 14px rgba(0, 0, 0, 0.75);
+}
+
+@keyframes pvzPop {
+  0% { transform: scale(0.45) rotate(-6deg); opacity: 0; }
+  65% { transform: scale(1.1) rotate(-2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-3deg); opacity: 1; }
+}
+
+/* Floating Drag / Selected Plant Sprite */
+.pvz-drag-ghost {
+  position: absolute;
+  z-index: 9;
+  pointer-events: none;
+  transform: translate(-50%, -62%);
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.45));
+}
+
+.pvz-drag-ghost img {
+  display: block;
+  width: clamp(50px, 6.2vw, 76px);
+  height: auto;
+}
+
+.pvz-drag-ghost.is-shovel img {
+  width: clamp(44px, 5.2vw, 62px);
+}
+
+/* =========================================================
+   AUTHENTIC POPCAP HD MAIN MENU
+   ========================================================= */
+.pvz-mainmenu {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  background: url("../assets/images/bg/main_bg_hd.png") center / 100% 100% no-repeat;
+}
+
+/* 3 Separate Ultra-Crisp HD Hanging Wooden Sign Pieces (NO Zombatar) */
+.pvz-welcome-sign {
+  position: absolute;
+  top: 0;
+  left: 2.8%;
+  width: 34.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55));
+  z-index: 2;
+}
+
+.pvz-sign-skull {
+  position: relative;
+  z-index: 3;
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: -2.2%;
+  pointer-events: none;
+}
+
+.pvz-plank-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+/* Plank 1: Welcome + Dedicated Recessed Nameplate Groove */
+.pvz-sign-top {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+}
+
+.pvz-welcome-greeting-slot {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 7%;
+  height: 33%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.pvz-welcome-greeting {
+  font-family: var(--font-stone);
+  font-size: clamp(0.75rem, 1.55vw, 1.48rem);
+  letter-spacing: 0.05em;
+  line-height: 1;
+  color: #72eb2c;
+  text-shadow:
+    -1.5px -1.5px 0 #231405,
+     1.5px -1.5px 0 #231405,
+    -1.5px  1.5px 0 #231405,
+     1.5px  1.5px 0 #231405;
+}
+
+.pvz-welcome-name-slot {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 41%;
+  height: 39%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.pvz-welcome-name {
+  font-family: var(--font-stone);
+  font-size: clamp(0.95rem, 1.95vw, 1.85rem);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: #fff6dc;
+  text-shadow:
+    -1.5px -1.5px 0 #241305,
+     1.5px -1.5px 0 #241305,
+    -1.5px  1.5px 0 #241305,
+     1.5px  1.5px 0 #241305,
+     0 2px 3px rgba(0, 0, 0, 0.5);
+}
+
+/* Plank 2: Separate Hanging Clickable Switch-Player Board */
+.pvz-sign-bottom {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  margin-top: -1.5%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 140ms ease-out, filter 140ms ease-out;
+}
+
+.pvz-welcome-switch-text {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 22%;
+  bottom: 9%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-stone);
+  font-size: clamp(0.64rem, 1.18vw, 1.12rem);
+  letter-spacing: 0.05em;
+  color: #f6eed4;
+  text-shadow:
+    -1.5px -1.5px 0 #231205,
+     1.5px -1.5px 0 #231205,
+    -1.5px  1.5px 0 #231205,
+     1.5px  1.5px 0 #231205;
+  pointer-events: none;
+}
+
+.pvz-sign-bottom:hover {
+  transform: scale(1.025);
+  filter: brightness(1.1);
+}
+
+.pvz-sign-bottom:hover .pvz-welcome-switch-text {
+  color: #a8ff52;
+}
+
+/* Bottom-Left PANDUAN KEBUN carved large and bold onto the painted wooden signpost */
+.pvz-signpost-guide {
+  position: absolute;
+  left: 0.4%;
+  bottom: 11.5%;
+  width: 15.8%;
+  height: 24%;
+  border: 0;
+  padding: 4px 2px 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  transform: rotate(-1.5deg);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), filter 140ms ease-out;
+  z-index: 3;
+}
+
+.pvz-signpost-flower {
+  position: absolute;
+  top: -36%;
+  width: 46%;
+  height: auto;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.48));
+  pointer-events: none;
+  transition: transform 160ms ease-out;
+}
+
+.pvz-signpost-text {
+  font-family: var(--font-stone);
+  font-size: clamp(1.15rem, 2.4vw, 2.25rem);
+  line-height: 0.92;
+  letter-spacing: 0.03em;
+  color: #fff3c4;
+  text-shadow:
+    -2px -2px 0 #2a1506,
+     2px -2px 0 #2a1506,
+    -2px  2px 0 #2a1506,
+     2px  2px 0 #2a1506,
+     0 4px 5px rgba(0, 0, 0, 0.55);
+}
+
+.pvz-signpost-sub {
+  font-family: var(--font-stone);
+  font-size: clamp(0.95rem, 1.9vw, 1.78rem);
+  line-height: 0.95;
+  letter-spacing: 0.08em;
+  color: #8df03a;
+  text-shadow:
+    -2px -2px 0 #241204,
+     2px -2px 0 #241204,
+    -2px  2px 0 #241204,
+     2px  2px 0 #241204;
+}
+
+.pvz-signpost-guide:hover {
+  transform: rotate(-1.5deg) scale(1.06);
+  filter: drop-shadow(0 0 10px rgba(155, 255, 70, 0.65));
+}
+
+.pvz-signpost-guide:hover .pvz-signpost-flower {
+  transform: translateY(-4px) rotate(6deg);
+}
+
+/* Giant Right-Side Tombstone: 3 Balanced Hand-Painted Cracked Stone Slabs */
+.pvz-tombstone-stack {
+  position: absolute;
+  left: 49.2%;
+  top: 13.5%;
+  width: 43.2%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.2%;
+  z-index: 2;
+}
+
+.pvz-cracked-slab {
+  position: relative;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pvz-cracked-slab:active {
+  transform: translateY(2px);
+}
+
+.slab-bg-img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 7px 6px rgba(0, 0, 0, 0.52));
+  transition: filter 140ms ease-out;
+}
+
+.pvz-cracked-slab:hover {
+  z-index: 10;
+}
+
+.pvz-cracked-slab:hover .slab-bg-img {
+  filter: brightness(1.1) drop-shadow(0 0 10px rgba(145, 255, 65, 0.6));
+}
+
+.slab-adventure {
+  width: 100%;
+  z-index: 4;
+  transform: rotate(3.6deg);
+}
+
+.slab-adventure:hover {
+  transform: rotate(3.6deg) scale(1.025);
+}
+
+.slab-minigames {
+  width: 93%;
+  z-index: 3;
+  margin-top: -1.6%;
+  transform: rotate(4.3deg) translateX(-1%);
+}
+
+.slab-minigames:hover {
+  transform: rotate(4.3deg) translateX(-1%) scale(1.025);
+}
+
+.slab-puzzle {
+  width: 87%;
+  z-index: 2;
+  margin-top: 0.6%;
+  transform: rotate(4.9deg) translateX(-2%);
+}
+
+.slab-puzzle:hover {
+  transform: rotate(4.9deg) translateX(-2%) scale(1.025);
+}
+
+.slab-text-adventure {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 3%;
+  pointer-events: none;
+  transform: translateZ(0);
+}
+
+.slab-start-word {
+  font-family: var(--font-stone);
+  font-size: clamp(1.15rem, 2.55vw, 2.38rem);
+  line-height: 0.84;
+  letter-spacing: 0.08em;
+  color: #101311;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.42);
+}
+
+.slab-main-word {
+  font-family: var(--font-stone);
+  font-size: clamp(1.75rem, 4.2vw, 3.95rem);
+  line-height: 0.9;
+  letter-spacing: 0.03em;
+  color: #0c0f0d;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.36);
+}
+
+.slab-label {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-stone);
+  font-size: clamp(1.48rem, 3.65vw, 3.45rem);
+  letter-spacing: 0.04em;
+  color: #0e1210;
+  text-shadow: 0 1.5px 0 rgba(215, 226, 220, 0.22);
+  pointer-events: none;
+  transform: translateZ(0);
+}
+
+.pvz-cracked-slab:hover .slab-main-word,
+.pvz-cracked-slab:hover .slab-start-word,
+.pvz-cracked-slab:hover .slab-label {
+  color: #0c2604;
+  text-shadow: 0 0 10px rgba(155, 255, 70, 0.85);
+}
+
+/* =========================================================
+   HAND-PAINTED CRACKED GRAVESTONE DIALOGS
+   ========================================================= */
+.pvz-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(8, 15, 7, 0.68);
+}
+
+.pvz-gravestone-dialog {
+  width: min(88%, 415px);
+  padding: 58px 54px 44px;
+  text-align: center;
+  background: url("../assets/images/ui/gravestone_dialog.png") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 20px 36px rgba(0, 0, 0, 0.78));
+}
+
+.pvz-grave-title {
+  margin: 0 0 8px;
+  font-family: var(--font-stone);
+  font-size: clamp(1.5rem, 2.8vw, 2.2rem);
+  letter-spacing: 0.05em;
+  color: #9eff4a;
+  text-shadow:
+    -2px -2px 0 #162111,
+     2px -2px 0 #162111,
+    -2px  2px 0 #162111,
+     2px  2px 0 #162111;
+}
+
+.pvz-gravestone-dialog.is-defeat .pvz-grave-title {
+  color: #66ff47;
+}
+
+.pvz-grave-note {
+  margin: 0 0 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #e2ebd8;
+  text-shadow: 0 1px 2px #1a2119;
+}
+
+.pvz-stages-dialog {
+  width: min(92%, 470px);
+  padding: 50px 44px 38px;
+}
+
+.pvz-stages-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.pvz-stage-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 7px 6px;
+  background: url("../assets/images/ui/slab_dark_1.png") center / 100% 100% no-repeat;
+  color: #f3f7eb;
+  font-family: var(--font-stone);
+  font-size: 0.88rem;
+  letter-spacing: 0.03em;
+  text-shadow: 0 1.5px 1px #141a13;
+  cursor: pointer;
+  transition: transform 120ms ease-out, filter 120ms ease-out;
+}
+
+.pvz-stage-btn:hover:not(:disabled) {
+  filter: brightness(1.18) drop-shadow(0 0 6px rgba(145, 255, 65, 0.55));
+  transform: translateY(-1px);
+}
+
+.pvz-stage-btn.is-current {
+  background-image: url("../assets/images/ui/slab_adventure.png");
+  color: #102607;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.pvz-stage-btn.is-locked {
+  filter: grayscale(0.8) brightness(0.55);
+  cursor: not-allowed;
+}
+
+.pvz-stage-btn-meta {
+  font-family: var(--font-ui);
+  font-size: 0.66rem;
+  font-weight: 700;
+  opacity: 0.88;
+}
+
+.pvz-option-toggles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.pvz-option-toggles .pvz-grave-btn {
+  font-size: 0.84rem;
+  padding: 10px 6px;
+  white-space: nowrap;
+}
+
+.pvz-name-input {
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  background: #f5ebd0;
+  border: 3px solid #262e26;
+  border-radius: 5px;
+  color: #1f1409;
+  font-size: 0.98rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pvz-result-ledger {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.stat-item {
+  padding: 6px 8px;
+  background: rgba(18, 24, 18, 0.55);
+  border: 1.5px solid rgba(190, 210, 185, 0.25);
+  border-radius: 5px;
+  text-align: left;
+}
+
+.stat-item-label {
+  display: block;
+  font-size: 0.72rem;
+  color: #c9d4c4;
+}
+
+.stat-item-value {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #ffe36e;
+  font-variant-numeric: tabular-nums;
+}
+
+.pvz-grave-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pvz-grave-btn {
+  width: 100%;
+  border: 0;
+  padding: 10px 14px;
+  background: url("../assets/images/ui/slab_dark_1.png") center / 100% 100% no-repeat;
+  color: #eef5e3;
+  font-family: var(--font-stone);
+  font-size: 1rem;
+  letter-spacing: 0.05em;
+  text-shadow: 0 2px 1px #141b13;
+  cursor: pointer;
+  transition: transform 120ms ease-out, filter 120ms ease-out;
+}
+
+.pvz-grave-btn:hover {
+  filter: brightness(1.15) drop-shadow(0 0 8px rgba(145, 255, 65, 0.5));
+  transform: translateY(-1px);
+}
+
+.pvz-grave-btn:active {
+  transform: translateY(1px);
+}
+
+.pvz-grave-btn-main {
+  background-image: url("../assets/images/ui/slab_adventure.png");
+  color: #102607;
+  text-shadow: 0 1.5px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* =========================================================
+   HAND-PAINTED OPEN HARDCOVER PANDUAN KEBUN BOOK
+   ========================================================= */
+.pvz-guide-book {
+  width: min(92%, 780px);
+  aspect-ratio: 1000 / 664;
+  max-height: 92%;
+  display: flex;
+  flex-direction: column;
+  padding: 4.5% 7% 6% 7.2%;
+  background: url("../assets/images/ui/guide_book.png") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 24px 44px rgba(0, 0, 0, 0.78));
+  color: #24190e;
+}
+
+.pvz-book-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 2px dashed rgba(98, 66, 30, 0.4);
+  flex-wrap: wrap;
+}
+
+.pvz-book-title {
+  margin: 0;
+  font-family: var(--font-stone);
+  font-size: clamp(1.15rem, 2.2vw, 1.75rem);
+  letter-spacing: 0.04em;
+  color: #3d240d;
+}
+
+.pvz-book-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.pvz-book-tab {
+  border: 2px solid #6b461f;
+  padding: 4px 12px;
+  background: #decb9e;
+  border-radius: 5px;
+  color: #3b240c;
+  font-family: var(--font-stone);
+  font-size: clamp(0.78rem, 1.1vw, 0.96rem);
+  letter-spacing: 0.03em;
+  cursor: pointer;
+}
+
+.pvz-book-tab.is-active {
+  background: #3d6d26;
+  border-color: #1f3c11;
+  color: #fff8d4;
+}
+
+.pvz-book-close {
+  border: 0;
+  padding: 6px 14px;
+  background: url("../assets/images/ui/slab_dark_1.png") center / 100% 100% no-repeat;
+  color: #a6ff4d;
+  font-family: var(--font-stone);
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.pvz-book-spread {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.almanac-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 28px;
+}
+
+.almanac-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 7px 8px;
+  background: rgba(182, 152, 98, 0.22);
+  border: 1.5px solid rgba(112, 78, 36, 0.35);
+  border-radius: 6px;
+}
+
+.almanac-thumb {
+  flex: 0 0 54px;
+  width: 54px;
+  height: 54px;
+  padding: 3px;
+  object-fit: contain;
+  border-radius: 5px;
+  background: rgba(154, 198, 102, 0.4);
+  border: 1.5px solid rgba(72, 108, 42, 0.45);
+}
+
+.almanac-info h3 {
+  margin: 0 0 2px;
+  font-size: 0.9rem;
+  color: #211509;
+}
+
+.almanac-meta {
+  margin: 0 0 2px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #6b4114;
+}
+
+.almanac-desc {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: #4a3721;
+}
+
+.controls-list {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.9rem;
+  color: #2c1d0d;
+}
+
+@media (max-width: 760px) {
+  .pvz-viewport {
+    padding: 2px;
+  }
+
+  .almanac-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pvz-hud-top {
+    max-width: 74%;
+  }
+
+  .pvz-seed-slots {
+    overflow-x: auto;
+    max-width: 48vw;
+  }
+
+  .seed-card {
+    flex: 0 0 46px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

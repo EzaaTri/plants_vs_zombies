@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="object-src 'none'; form-action 'none';">
+  <title>Plants vs. Zombies</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Piedra&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=15">
+</head>
+<body>
+  <main class="pvz-viewport">
+    <div class="pvz-stage" id="board-container">
+      <canvas id="game-canvas" width="1152" height="648" aria-label="Area permainan Plants vs Zombies"></canvas>
+
+      <!-- In-Game Overlaid Hand-Painted Wooden Seed Bank + Shovel -->
+      <div class="pvz-hud-top" id="pvz-hud-top" hidden>
+        <div class="pvz-seed-bank" aria-label="Bank benih dan energi matahari">
+          <div class="pvz-sun-box" aria-live="polite" title="Jumlah matahari">
+            <img class="pvz-sun-icon" src="assets/images/items/Sun.png" alt="">
+            <span class="pvz-sun-value" id="sun-count">150</span>
+          </div>
+          <div class="pvz-seed-slots" id="seed-packets" role="listbox" aria-label="Pilih atau seret benih tanaman"></div>
+        </div>
+
+        <button type="button" class="pvz-shovel-bank" id="btn-shovel" aria-pressed="false" title="Klik atau seret sekop untuk mencabut tanaman (Tombol S)">
+          <img class="pvz-shovel-img" src="assets/images/items/Shovel.png" alt="Sekop">
+        </button>
+      </div>
+
+      <!-- In-Game Top-Right Hand-Painted Mossy Cracked Stone Buttons -->
+      <div class="pvz-corner-controls" id="pvz-corner-controls" hidden>
+        <button type="button" class="pvz-stone-chip" id="btn-speed" title="Ganti kecepatan 1x atau 2x">1x</button>
+        <button type="button" class="pvz-stone-chip" id="btn-sound" aria-pressed="true" title="Matikan atau hidupkan suara">Suara</button>
+        <button type="button" class="pvz-stone-chip" id="btn-fullscreen-game" aria-pressed="false" title="Layar penuh (Tombol F)">Layar Penuh</button>
+        <button type="button" class="pvz-stone-chip pvz-menu-btn" id="btn-pause" title="Buka menu jeda (Spasi)">Menu</button>
+      </div>
+
+      <!-- In-Game Bottom-Right Wave Progress Bar -->
+      <div class="pvz-bottom-hud" id="pvz-bottom-hud" hidden>
+        <span class="pvz-level-tag" id="level-readout">Stage 1: Pemanasan Siang</span>
+
+        <div class="pvz-endless-tag" id="score-box" hidden>
+          <span>Skor <strong id="score-value">0</strong></span>
+          <span>Gelombang <strong id="endless-wave">1</strong></span>
+        </div>
+
+        <div class="pvz-progress-wrap" id="progress-shell" aria-label="Progres gelombang zombie">
+          <div class="pvz-progress-bar">
+            <div class="pvz-progress-fill" id="progress-fill"></div>
+            <div class="pvz-progress-flags" id="progress-flags"></div>
+            <div class="pvz-progress-head" id="progress-head" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ready / Set / Plant Opening Banner -->
+      <div class="pvz-ready-banner" id="ready-banner" aria-live="assertive" hidden>
+        <span id="ready-banner-text">SIAP...</span>
+      </div>
+
+      <!-- Classic Red Scrawl Wave Announcement -->
+      <div class="pvz-wave-scrawl" id="wave-banner" aria-live="assertive" hidden>
+        <span id="wave-banner-text">GELOMBANG BESAR ZOMBIE MENDEKAT!</span>
+      </div>
+
+      <!-- Floating Drag / Selected Plant or Shovel Sprite -->
+      <div class="pvz-drag-ghost" id="drag-ghost" hidden aria-hidden="true">
+        <img id="drag-ghost-img" alt="">
+      </div>
+
+      <!-- Authentic PopCap Plants vs. Zombies Main Menu (HD backdrop, separated planks, no Quit/Help/Zombatar) -->
+      <section class="pvz-mainmenu" id="overlay-menu" role="dialog" aria-modal="true" aria-label="Menu utama Plants vs Zombies">
+        <button type="button" class="pvz-stone-chip pvz-menu-fs-btn" id="btn-fullscreen-menu" aria-pressed="false" title="Masuk atau keluar layar penuh (Tombol F)">Layar Penuh</button>
+        <!-- 3 Separate Ultra-Crisp HD Hanging Wooden Sign Pieces (Top-Left, Indonesian, NO Zombatar) -->
+        <div class="pvz-welcome-sign">
+          <img class="pvz-sign-skull" src="assets/images/ui/sign_skull_hd.png?v=11" alt="" aria-hidden="true">
+
+          <div class="pvz-sign-top">
+            <img class="pvz-plank-img" src="assets/images/ui/sign_welcome_hd.png?v=11" alt="">
+            <div class="pvz-welcome-greeting-slot">
+              <span class="pvz-welcome-greeting">SELAMAT DATANG,</span>
+            </div>
+            <div class="pvz-welcome-name-slot">
+              <span class="pvz-welcome-name" id="player-name-display">Pemain!</span>
+            </div>
+          </div>
+
+          <button type="button" class="pvz-sign-bottom" id="btn-rename-player" title="Ganti nama pemain">
+            <img class="pvz-plank-img" src="assets/images/ui/sign_switch_hd.png?v=11" alt="">
+            <span class="pvz-welcome-switch-text">BUKAN KAMU? KLIK DI SINI.</span>
+          </button>
+        </div>
+
+        <!-- Bottom-Left PANDUAN KEBUN carved large and bold on the wooden signpost -->
+        <button type="button" class="pvz-signpost-guide" id="btn-almanac" title="Buka Panduan Kebun">
+          <img class="pvz-signpost-flower" src="assets/frames/sunflower/frame_001.png" alt="" aria-hidden="true">
+          <span class="pvz-signpost-text">PANDUAN</span>
+          <span class="pvz-signpost-sub">KEBUN</span>
+        </button>
+
+        <!-- Giant Right Stone Tombstone: 3 Balanced Hand-Painted Cracked Stone Slabs -->
+        <div class="pvz-tombstone-stack">
+          <button type="button" class="pvz-cracked-slab slab-adventure" id="btn-play-adventure" title="Mulai Stage">
+            <img class="slab-bg-img" src="assets/images/ui/slab_adventure.png" alt="" aria-hidden="true">
+            <span class="slab-text-adventure">
+              <span class="slab-start-word" id="btn-play-prefix">MULAI</span>
+              <span class="slab-main-word" id="btn-play-stage">STAGE 1</span>
+            </span>
+          </button>
+
+          <button type="button" class="pvz-cracked-slab slab-minigames" id="btn-open-levels" title="Pilih Stage 1 sampai 10">
+            <img class="slab-bg-img" src="assets/images/ui/slab_dark_1.png" alt="" aria-hidden="true">
+            <span class="slab-label">PILIH STAGE</span>
+          </button>
+
+          <button type="button" class="pvz-cracked-slab slab-puzzle" id="btn-options" title="Buka Pengaturan">
+            <img class="slab-bg-img" src="assets/images/ui/slab_dark_2.png" alt="" aria-hidden="true">
+            <span class="slab-label">PENGATURAN</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Hand-Painted Cracked Gravestone Stage Picker Dialog (Stage 1 - Stage 10) -->
+      <div class="pvz-modal-backdrop" id="overlay-levels" role="dialog" aria-modal="true" aria-label="Pilih stage permainan" hidden>
+        <div class="pvz-gravestone-dialog pvz-stages-dialog">
+          <h2 class="pvz-grave-title">PILIH STAGE</h2>
+          <p class="pvz-grave-note" id="stage-progress-note">Selesaikan setiap stage untuk membuka stage berikutnya.</p>
+          <div class="pvz-stages-grid" id="stages-grid">
+            <!-- Populated dynamically by game.js -->
+          </div>
+          <div class="pvz-grave-actions">
+            <button type="button" class="pvz-grave-btn" id="btn-close-levels">KEMBALI</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hand-Painted Cracked Gravestone Pengaturan Dialog -->
+      <div class="pvz-modal-backdrop" id="overlay-options" role="dialog" aria-modal="true" aria-label="Pengaturan permainan" hidden>
+        <div class="pvz-gravestone-dialog pvz-options-dialog">
+          <h2 class="pvz-grave-title">PENGATURAN</h2>
+          <p class="pvz-grave-note">Atur suara, kecepatan permainan, layar penuh, atau ulangi progres.</p>
+
+          <div class="pvz-option-toggles">
+            <button type="button" class="pvz-grave-btn" id="btn-opt-sound">SUARA: HIDUP</button>
+            <button type="button" class="pvz-grave-btn" id="btn-opt-speed">TEMPO: 1x</button>
+          </div>
+
+          <div class="pvz-grave-actions">
+            <button type="button" class="pvz-grave-btn" id="btn-opt-fullscreen">LAYAR PENUH: MATI</button>
+            <button type="button" class="pvz-grave-btn" id="btn-reset-progress">RESET STAGE KE 1</button>
+            <button type="button" class="pvz-grave-btn pvz-grave-btn-main" id="btn-close-options">SELESAI</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hand-Painted Cracked Gravestone Player Rename Dialog -->
+      <div class="pvz-modal-backdrop" id="overlay-rename" role="dialog" aria-modal="true" aria-label="Ganti nama pemain" hidden>
+        <div class="pvz-gravestone-dialog">
+          <h2 class="pvz-grave-title">SIAPA NAMAMU?</h2>
+          <p class="pvz-grave-note">Masukkan nama pemain untuk papan selamat datang.</p>
+          <input type="text" class="pvz-name-input" id="input-player-name" maxlength="16" placeholder="Nama kamu..." autocomplete="off">
+          <div class="pvz-grave-actions">
+            <button type="button" class="pvz-grave-btn pvz-grave-btn-main" id="btn-save-name">SIMPAN</button>
+            <button type="button" class="pvz-grave-btn" id="btn-cancel-name">BATAL</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hand-Painted Cracked Gravestone Pause Dialog -->
+      <div class="pvz-modal-backdrop" id="overlay-pause" role="dialog" aria-modal="true" aria-label="Menu jeda" hidden>
+        <div class="pvz-gravestone-dialog">
+          <h2 class="pvz-grave-title">JEDA</h2>
+          <p class="pvz-grave-note">Seret atau klik kartu benih untuk menanam pertahanan di halaman.</p>
+          <div class="pvz-grave-actions">
+            <button type="button" class="pvz-grave-btn pvz-grave-btn-main" id="btn-resume">LANJUTKAN</button>
+            <button type="button" class="pvz-grave-btn" id="btn-restart-pause">ULANGI STAGE</button>
+            <button type="button" class="pvz-grave-btn" id="btn-almanac-pause">BUKA PANDUAN</button>
+            <button type="button" class="pvz-grave-btn" id="btn-menu">MENU UTAMA</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hand-Painted Cracked Gravestone Victory / Defeat Dialog -->
+      <div class="pvz-modal-backdrop" id="overlay-result" role="dialog" aria-modal="true" aria-label="Hasil permainan" hidden>
+        <div class="pvz-gravestone-dialog" id="result-panel">
+          <h2 class="pvz-grave-title" id="result-title">KEMENANGAN!</h2>
+          <p class="pvz-grave-note" id="result-desc">Halaman rumahmu berhasil dipertahankan.</p>
+          <div class="pvz-result-ledger" id="result-stats"></div>
+          <div class="pvz-grave-actions">
+            <button type="button" class="pvz-grave-btn pvz-grave-btn-main" id="btn-result-primary">STAGE BERIKUTNYA</button>
+            <button type="button" class="pvz-grave-btn" id="btn-result-menu">MENU UTAMA</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hand-Painted Open Hardcover Panduan Kebun Book -->
+      <div class="pvz-modal-backdrop" id="overlay-almanac" role="dialog" aria-modal="true" aria-label="Panduan kebun" hidden>
+        <div class="pvz-guide-book">
+          <div class="pvz-book-topbar">
+            <h2 class="pvz-book-title">PANDUAN KEBUN</h2>
+            <div class="pvz-book-tabs" role="tablist">
+              <button type="button" class="pvz-book-tab is-active" id="tab-plants" role="tab" aria-selected="true">Tanaman</button>
+              <button type="button" class="pvz-book-tab" id="tab-zombies" role="tab" aria-selected="false">Zombie</button>
+              <button type="button" class="pvz-book-tab" id="tab-controls" role="tab" aria-selected="false">Cara Main</button>
+            </div>
+            <button type="button" class="pvz-book-close" id="btn-close-almanac">Tutup</button>
+          </div>
+          <div class="pvz-book-spread" id="almanac-body"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script defer src="js/config.js?v=15"></script>
+  <script defer src="js/sprite-manifest.js?v=15"></script>
+  <script defer src="js/assets.js?v=15"></script>
+  <script defer src="js/audio.js?v=15"></script>
+  <script defer src="js/entities.js?v=15"></script>
+  <script defer src="js/renderer.js?v=15"></script>
+  <script defer src="js/game.js?v=15"></script>
+</body>
+</html>
